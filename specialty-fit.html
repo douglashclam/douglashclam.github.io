@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Specialty fit, Hong Kong</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+:root {
+  --color-fg: #1a1a18; --color-fg-muted: #6b6a64; --color-bg: #ffffff; --color-panel: #f3f2ed;
+  --color-border-line: #e0dfd8; --color-ok: #2f7d4f; --color-warn: #c27c0e; --color-bad: #c2412d;
+  --font-anthropic-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+  --font-anthropic-serif: Georgia, 'Times New Roman', 'PMingLiU', serif;
+  --cds-font-size-title: 28px; --cds-font-size-heading: 18px; --cds-font-size-caption: 13px;
+  --cds-font-weight-medium: 500;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 24px;
+  --cds-radius: 10px; --cds-pad-lg: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f9f8f5; color: var(--color-fg); font-family: var(--font-anthropic-sans); line-height: 1.5; }
+.site-page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+.site-back { display: inline-block; font-size: 13px; color: #888780; text-decoration: none; margin-bottom: 1.5rem; }
+.site-back:hover { color: var(--color-fg); }
+.sf-wrap { background: var(--color-bg); }
+.dash-select { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-bg); color: var(--color-fg); }
+
+.sf { color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.sf-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.sf-lede { margin: 0 0 var(--cds-gap-lg); max-width: 72ch; color: var(--color-fg-muted); }
+.sf-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.sf-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 var(--cds-gap-sm); }
+.sf-sub { margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 72ch; }
+.sf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); min-height: 150px; }
+.sf-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.sf-card-rank { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.sf-card-name { font-weight: var(--cds-font-weight-medium); }
+.sf-card-line { display: flex; align-items: baseline; gap: var(--cds-gap-sm); }
+.sf-card-grade { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; }
+.sf-card-score { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-caption); }
+.sf-card-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.sf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); margin: 0 0 var(--cds-gap-sm); }
+.sf-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.sf-count { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.sf-wrap { overflow: auto; max-height: 75vh; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.sf-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.sf-table th, .sf-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; vertical-align: top; }
+.sf-table thead th { background: var(--color-panel); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; z-index: 2; }
+.sf-table .sf-pin1, .sf-table .sf-pin2 { position: sticky; background: var(--color-bg); z-index: 1; }
+.sf-table .sf-pin1 { left: 0; width: 44px; min-width: 44px; max-width: 44px; box-sizing: border-box; }
+.sf-table .sf-pin2 { left: 44px; box-shadow: inset -1px 0 0 var(--color-border-line); }
+.sf-table thead th.sf-pin1, .sf-table thead th.sf-pin2 { background: var(--color-panel); z-index: 3; }
+.sf-table tbody tr.is-out td.sf-pin1, .sf-table tbody tr.is-out td.sf-pin2 { background: color-mix(in srgb, var(--color-fg) 6%, var(--color-bg)); }
+.sf-table .sf-num { text-align: center; }
+.sf-table td.sf-heat { text-align: center; min-width: 34px; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+.sf-h1 { background-color: color-mix(in srgb, var(--color-bad) 60%, transparent); }
+.sf-h2c { background-color: color-mix(in srgb, var(--color-bad) 28%, color-mix(in srgb, var(--color-warn) 30%, transparent)); }
+.sf-h3 { background-color: color-mix(in srgb, var(--color-warn) 50%, transparent); }
+.sf-h4 { background-color: color-mix(in srgb, var(--color-ok) 30%, color-mix(in srgb, var(--color-warn) 22%, transparent)); }
+.sf-h5 { background-color: color-mix(in srgb, var(--color-ok) 60%, transparent); }
+.sf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.sf-sw { display: inline-block; min-width: 26px; text-align: center; padding: 1px 6px; border-radius: 4px; color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.sf-table td.sf-note { white-space: normal; min-width: 260px; color: var(--color-fg-muted); }
+.sf-table td.sf-name { font-weight: var(--cds-font-weight-medium); }
+.sf-table tr.is-out td { color: var(--color-fg-muted); }
+.sf-table tr.is-out td:not(.sf-heat) { background-color: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+.sf-table tr.is-out td.sf-heat { opacity: 0.4; }
+.sf-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); }
+.sf-pill.is-short { background: var(--color-ok); border-color: var(--color-ok); color: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.sf-pill.is-open { background: var(--color-warn); border-color: var(--color-warn); color: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.sf-pill.is-out { color: var(--color-fg-muted); }
+.sf-g { font-weight: var(--cds-font-weight-medium); }
+.sf-g.g-a { color: var(--color-ok); }
+.sf-g.g-c, .sf-g.g-d { color: var(--color-warn); }
+.sf-g.g-f { color: var(--color-bad); }
+.sf-foot { margin-top: var(--cds-gap-lg); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.sf-foot summary { cursor: pointer; color: var(--color-fg); }
+.sf-foot ul { margin: var(--cds-gap-sm) 0; padding-left: 1.2em; }
+.sf-foot p { max-width: 72ch; }
+</style>
+<script>window.SF_ROWS = [{"specialty": "Clinical oncology", "college": "Radiologists", "status": "Shortlist #1", "lifestyle": "4", "oncall": "4", "wholebody": "5", "reasoning": "4", "variety": "4", "income": "4", "demand": "5", "training": "3", "ai": "3", "emotional": "2", "note": "Best match for complication pathophysiology and trade-off decisions. Main risk: the emotional load."}, {"specialty": "Gastroenterology and hepatology", "college": "Physicians (via basic physician training)", "status": "Shortlist #2", "lifestyle": "3", "oncall": "3", "wholebody": "4", "reasoning": "4", "variety": "4", "income": "5", "demand": "5", "training": "2", "ai": "5", "emotional": "4", "note": "Strongest moat and income. Hinges on whether you enjoy endoscopy; bleed callouts from home fit 'occasional on-call'."}, {"specialty": "Endocrinology", "college": "Physicians (via basic physician training)", "status": "Shortlist #3", "lifestyle": "5", "oncall": "4", "wholebody": "5", "reasoning": "4", "variety": "2", "income": "3", "demand": "4", "training": "2", "ai": "2", "emotional": "5", "note": "Tertiary puzzles interest you; the diabetes bulk and repetition don't. Its own on-call is light, but public posts share general medicine calls. The Monash elective tests it."}, {"specialty": "Neurology", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "3", "oncall": "2", "wholebody": "4", "reasoning": "5", "variety": "4", "income": "3", "demand": "3", "training": "2", "ai": "4", "emotional": "3", "note": "Heavy on-call for life: acute stroke calls. That breaks your firmest rule."}, {"specialty": "Advanced internal medicine", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "2", "oncall": "2", "wholebody": "5", "reasoning": "5", "variety": "5", "income": "3", "demand": "3", "training": "2", "ai": "4", "emotional": "3", "note": "You ruled it out: it carries the general medical take, so on-call stays heavy for life."}, {"specialty": "Rheumatology", "college": "Physicians (via basic physician training)", "status": "Still open", "lifestyle": "5", "oncall": "4", "wholebody": "5", "reasoning": "5", "variety": "3", "income": "3", "demand": "2", "training": "2", "ai": "4", "emotional": "5", "note": "Top score under almost every weighting. 'Too complicated' is a feeling you haven't tested yet, so it isn't enough to rule it out."}, {"specialty": "Emergency medicine", "college": "Emergency Medicine", "status": "Ruled out", "lifestyle": "2", "oncall": "2", "wholebody": "4", "reasoning": "4", "variety": "5", "income": "2", "demand": "1", "training": "3", "ai": "4", "emotional": "2", "note": "Nights on the rota for life. That breaks your firmest rule."}, {"specialty": "Paediatrics (DBP, paeds endo)", "college": "Paediatricians", "status": "Ruled out", "lifestyle": "2", "oncall": "2", "wholebody": "4", "reasoning": "3", "variety": "4", "income": "3", "demand": "2", "training": "2", "ai": "4", "emotional": "3", "note": "Heavy on-call through training and in most posts. That breaks your firmest rule."}, {"specialty": "Cardiology", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "2", "oncall": "2", "wholebody": "3", "reasoning": "3", "variety": "3", "income": "5", "demand": "5", "training": "2", "ai": "3", "emotional": "3", "note": "Heavy on-call, especially with the cath lab. That breaks your firmest rule."}, {"specialty": "Community medicine", "college": "Community Medicine", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "2", "reasoning": "3", "variety": "2", "income": "1", "demand": "1", "training": "5", "ai": "3", "emotional": "5", "note": "Not managing patients' bodies, which you said a job must feel like."}, {"specialty": "Medical oncology", "college": "Physicians (via basic physician training)", "status": "Reopened", "lifestyle": "4", "oncall": "4", "wholebody": "5", "reasoning": "4", "variety": "4", "income": "2", "demand": "2", "training": "2", "ai": "4", "emotional": "2", "note": "Ruled out for its small market, which you'd now trade. A backup if clinical oncology training doesn't work out; same emotional load."}, {"specialty": "Psychiatry", "college": "Psychiatrists", "status": "Ruled out", "lifestyle": "4", "oncall": "4", "wholebody": "2", "reasoning": "3", "variety": "4", "income": "4", "demand": "4", "training": "3", "ai": "4", "emotional": "2", "note": "Interest in how people think, but you don't think you can do it day to day."}, {"specialty": "Infectious disease", "college": "Physicians (via basic physician training)", "status": "Reopened", "lifestyle": "4", "oncall": "3", "wholebody": "5", "reasoning": "4", "variety": "4", "income": "1", "demand": "1", "training": "2", "ai": "3", "emotional": "3", "note": "Only failed on weak points: small private market and low income. On-call is moderate and it's whole-body medicine. Your remaining doubt is not wanting micro day to day."}, {"specialty": "Respiratory medicine", "college": "Physicians (via basic physician training)", "status": "Reopened", "lifestyle": "3", "oncall": "3", "wholebody": "3", "reasoning": "2", "variety": "2", "income": "3", "demand": "3", "training": "2", "ai": "3", "emotional": "3", "note": "You dislike COPD, but less strongly than you hate the kidney, and the lungs aren't an isolated end organ. Moderate on-call."}, {"specialty": "Nephrology", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "3", "oncall": "3", "wholebody": "4", "reasoning": "3", "variety": "2", "income": "3", "demand": "3", "training": "2", "ai": "3", "emotional": "3", "note": "You hate the kidney."}, {"specialty": "Haematology and haem oncology", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "2", "oncall": "1", "wholebody": "4", "reasoning": "4", "variety": "3", "income": "3", "demand": "2", "training": "2", "ai": "3", "emotional": "2", "note": "Heavy on-call for life. That breaks your firmest rule."}, {"specialty": "Geriatric medicine", "college": "Physicians (via basic physician training)", "status": "Reopened", "lifestyle": "3", "oncall": "3", "wholebody": "5", "reasoning": "3", "variety": "3", "income": "2", "demand": "2", "training": "2", "ai": "4", "emotional": "2", "note": "'Too non-specific' is an opinion, not one of your dealbreakers. Whole-body medicine with moderate on-call, but a thin private market."}, {"specialty": "Dermatology", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "1", "reasoning": "3", "variety": "3", "income": "5", "demand": "5", "training": "2", "ai": "1", "emotional": "5", "note": "End-organ specialty; you said the job has to feel like managing the body."}, {"specialty": "Immunology and allergy", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "3", "reasoning": "3", "variety": "2", "income": "2", "demand": "2", "training": "2", "ai": "3", "emotional": "5", "note": "Boring and isolated from the body, in your view."}, {"specialty": "Family medicine", "college": "Family Physicians", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "4", "reasoning": "2", "variety": "2", "income": "3", "demand": "4", "training": "4", "ai": "2", "emotional": "4", "note": "Your own trade-off: you'd rather do overnight calls than URTIs every day."}, {"specialty": "Clinical genetics", "college": "Paediatricians / Pathologists", "status": "Reopened", "lifestyle": "5", "oncall": "5", "wholebody": "3", "reasoning": "4", "variety": "3", "income": "1", "demand": "1", "training": "3", "ai": "2", "emotional": "3", "note": "Ruled out because most conditions can't be fixed and it's public only; neither is one of your dealbreakers. Light on-call."}, {"specialty": "Clinical microbiology and infection", "college": "Pathologists", "status": "Ruled out", "lifestyle": "4", "oncall": "4", "wholebody": "2", "reasoning": "4", "variety": "3", "income": "2", "demand": "1", "training": "5", "ai": "2", "emotional": "5", "note": "Your MSc field, but you don't want it clinically; not bedside."}, {"specialty": "Ophthalmology", "college": "Ophthalmologists", "status": "Ruled out", "lifestyle": "4", "oncall": "4", "wholebody": "1", "reasoning": "2", "variety": "2", "income": "5", "demand": "5", "training": "3", "ai": "2", "emotional": "5", "note": "End-organ and surgical."}, {"specialty": "Otorhinolaryngology (ENT)", "college": "Otorhinolaryngologists", "status": "Ruled out", "lifestyle": "3", "oncall": "3", "wholebody": "1", "reasoning": "2", "variety": "3", "income": "4", "demand": "4", "training": "2", "ai": "4", "emotional": "4", "note": "End-organ and surgical."}, {"specialty": "Orthopaedics and traumatology", "college": "Orthopaedic Surgeons", "status": "Ruled out", "lifestyle": "2", "oncall": "2", "wholebody": "1", "reasoning": "2", "variety": "2", "income": "5", "demand": "5", "training": "1", "ai": "4", "emotional": "4", "note": "Surgical, end-organ and heavy on-call."}, {"specialty": "General surgery", "college": "Surgeons", "status": "Ruled out", "lifestyle": "1", "oncall": "1", "wholebody": "3", "reasoning": "3", "variety": "4", "income": "4", "demand": "4", "training": "1", "ai": "5", "emotional": "3", "note": "Surgical, heavy on-call."}, {"specialty": "Neurosurgery and other surgical", "college": "Surgeons", "status": "Ruled out", "lifestyle": "1", "oncall": "1", "wholebody": "2", "reasoning": "3", "variety": "3", "income": "4", "demand": "3", "training": "1", "ai": "5", "emotional": "2", "note": "Surgical, heavy on-call, very competitive."}, {"specialty": "Critical care medicine", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "1", "oncall": "1", "wholebody": "5", "reasoning": "5", "variety": "4", "income": "2", "demand": "1", "training": "1", "ai": "4", "emotional": "1", "note": "Heavy on-call that never lets up. That breaks your firmest rule."}, {"specialty": "Palliative medicine", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "4", "oncall": "4", "wholebody": "4", "reasoning": "3", "variety": "3", "income": "1", "demand": "1", "training": "2", "ai": "5", "emotional": "1", "note": "Death is the core of the work, which is exactly the emotional load you worry about."}, {"specialty": "Rehabilitation", "college": "Physicians (via basic physician training)", "status": "Reopened", "lifestyle": "5", "oncall": "5", "wholebody": "3", "reasoning": "2", "variety": "2", "income": "2", "demand": "2", "training": "2", "ai": "4", "emotional": "4", "note": "Failed only on reasoning, which you hedged. Very light on-call, but thin on diagnosis."}, {"specialty": "Clinical pharmacology and therapeutics", "college": "Physicians (via basic physician training)", "status": "Ruled out", "lifestyle": "5", "oncall": "4", "wholebody": "3", "reasoning": "4", "variety": "2", "income": "1", "demand": "1", "training": "2", "ai": "2", "emotional": "4", "note": "Not managing patients' bodies; little bedside work."}, {"specialty": "Anaesthesiology", "college": "Anaesthesiologists", "status": "Ruled out", "lifestyle": "3", "oncall": "2", "wholebody": "3", "reasoning": "3", "variety": "3", "income": "4", "demand": "4", "training": "2", "ai": "3", "emotional": "4", "note": "Procedural, with regular on-call."}, {"specialty": "Obstetrics and gynaecology", "college": "Obstetricians and Gynaecologists", "status": "Ruled out", "lifestyle": "1", "oncall": "1", "wholebody": "2", "reasoning": "2", "variety": "3", "income": "4", "demand": "3", "training": "1", "ai": "4", "emotional": "3", "note": "Surgical and on-call heavy."}, {"specialty": "Diagnostic radiology", "college": "Radiologists", "status": "Ruled out", "lifestyle": "4", "oncall": "3", "wholebody": "1", "reasoning": "3", "variety": "4", "income": "4", "demand": "4", "training": "4", "ai": "1", "emotional": "5", "note": "Not managing patients, and the most AI-exposed specialty."}, {"specialty": "Nuclear medicine", "college": "Radiologists", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "2", "reasoning": "3", "variety": "2", "income": "3", "demand": "3", "training": "4", "ai": "2", "emotional": "4", "note": "Not managing patients' bodies."}, {"specialty": "Chemical pathology", "college": "Pathologists", "status": "Ruled out", "lifestyle": "5", "oncall": "4", "wholebody": "2", "reasoning": "4", "variety": "2", "income": "2", "demand": "2", "training": "5", "ai": "1", "emotional": "5", "note": "Lab-side; not managing patients' bodies."}, {"specialty": "Anatomical pathology", "college": "Pathologists", "status": "Ruled out", "lifestyle": "5", "oncall": "5", "wholebody": "1", "reasoning": "3", "variety": "3", "income": "3", "demand": "3", "training": "5", "ai": "1", "emotional": "5", "note": "Lab-side; not managing patients' bodies."}];
+
+window.dash = (function () {
+  const sources = {specialties: window.SF_ROWS};
+  const calcs = {};
+  const draws = {};
+  function data(id) {
+    if (id in sources) return {status: 'ok', data: sources[id]};
+    const c = calcs[id];
+    if (c) {
+      if (!('value' in c)) c.value = c.fn(...c.inputs.map((i) => data(i).data));
+      return {status: 'ok', data: c.value};
+    }
+    return {status: 'missing', data: []};
+  }
+  function draw(name, fn) {
+    if (fn) draws[name] = fn;
+    const f = draws[name];
+    if (!f) return;
+    document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+      f(el);
+      el.classList.remove('dash-skeleton');
+    });
+  }
+  return {data, draw, calc: (id, opts) => { calcs[id] = opts; }, colors: []};
+})();
+</script>
+</head>
+<body>
+<div class="site-page">
+<a class="site-back" href="index.html">← Life OS</a>
+
+
+<div class="sf">
+  <header id="summary" data-embeddable>
+    <h1 class="sf-title">Specialty fit, Hong Kong</h1>
+    <p class="sf-lede" data-read lang="en"><b data-draw="lead" data-source="fit" data-field="specialty" data-row="0" class="dash-skeleton">—</b> scores highest at <b data-draw="lead-score" data-source="fit" data-field="score" data-row="0" class="dash-skeleton">—</b> out of 100, but each of your top picks hinges on one test you haven't run yet. The ratings are my judgment of how each specialty matches what you've told me you want, not measured data.</p>
+  </header>
+
+  <section id="shortlist" data-embeddable>
+    <h2 class="sf-h2">Your shortlist</h2>
+    <p class="sf-sub" data-read lang="en">In the order you ranked them, with the weighted grade beside each.</p>
+    <div class="sf-cards dash-skeleton" data-draw="shortlist" data-source="specialties fit"></div>
+  </section>
+
+  <section id="ranking" data-embeddable>
+    <h2 class="sf-h2">Every specialty, ranked</h2>
+    <p class="sf-sub" data-read lang="en">Rated 1 to 5 on the ten things you listed, where 5 is always better for you. Green cells score higher and red cells lower. Long-term on-call counts most, then lifestyle; whole-body medicine and emotional load come next. Private demand counts least, because you would take a low-demand job over a heavy on-call one.</p>
+    <div class="sf-bar">
+      <label class="sf-label" for="sf-show">Show</label>
+      <select id="sf-show" class="dash-select" aria-label="Which specialties to show">
+        <option value="all">All specialties</option>
+        <option value="open">Hide ruled out</option>
+        <option value="short">Shortlist and open options</option>
+      </select>
+      <span class="sf-count" data-draw="count"></span>
+    </div>
+    <p class="sf-legend" aria-label="Colour key"><span>Rating:</span> <span class="sf-sw sf-h1">1</span><span class="sf-sw sf-h2c">2</span><span class="sf-sw sf-h3">3</span><span class="sf-sw sf-h4">4</span><span class="sf-sw sf-h5">5</span> <span>worse for you → better for you</span></p>
+    <div class="sf-wrap">
+      <table class="sf-table" data-source="specialties" data-row-key="specialty">
+        <thead>
+          <tr>
+            <th class="sf-num sf-pin1" data-source="fit" data-field="rank">Rank</th>
+            <th class="sf-pin2" data-field="specialty">Specialty</th>
+            <th class="sf-num" data-source="fit" data-field="grade">Grade</th>
+            <th class="sf-num" data-source="fit" data-field="score">Score /100</th>
+            <th data-field="status">Status</th>
+            <th class="sf-num" data-field="lifestyle">Lifestyle</th>
+            <th class="sf-num" data-field="oncall">On-call later</th>
+            <th class="sf-num" data-field="wholebody">Whole-body</th>
+            <th class="sf-num" data-field="reasoning">Reasoning</th>
+            <th class="sf-num" data-field="variety">Variety</th>
+            <th class="sf-num" data-field="income">Income</th>
+            <th class="sf-num" data-field="demand">Demand</th>
+            <th class="sf-num" data-field="training">Training calls</th>
+            <th class="sf-num" data-field="ai">AI-robust</th>
+            <th class="sf-num" data-field="emotional">Emotional load</th>
+            <th data-field="college">Training college</th>
+            <th data-field="note">Why</th>
+          </tr>
+        </thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="sf-foot" id="method">
+    <summary>How the grades work</summary>
+    <p data-read lang="en">Each rating is multiplied by its weight, the results are added up, and the total is shown out of 100. The criteria are the ten you listed, weighted roughly in the order you gave them. The weights:</p>
+    <ul data-draw="weights"></ul>
+    <p data-read lang="en">Grade bands: <span data-draw="grades">—</span>.</p>
+    <p data-read lang="en">Lifestyle: predictable hours and holidays you can take on schedule. Long-term on-call: 5 means rarely called, 3 means occasional callouts from home, 1 means heavy or constant on-call for life. Whole-body medicine: managing systemic disease rather than one end organ. Reasoning: how much the work runs on clinical reasoning. Variety: different cases rather than the same thing over and over. Private income: earning power in Hong Kong's private sector. Private demand: how many private patients and jobs there are for the specialty; income and demand together make up the private market. Training on-call: how hard the resident years' calls are, where 5 is gentle. AI-robust: how much of the core work stays human. Emotional load: how much of the work is grief, death and bad news, where 5 is light and 1 is heavy. Your own interest and how hard it is to get a training post are no longer scored, because they weren't on your list; the Status column still shows your own calls, and nephrology stays ruled out because you hate the kidney.</p>
+    <p data-read lang="en">Status shows where each specialty stands in your own thinking, which the score doesn't change.</p>
+  </details>
+</div>
+
+<script>
+const W = {lifestyle: 3, oncall: 3.5, wholebody: 2.5, reasoning: 2, variety: 2, income: 1.5, demand: 1, training: 1.5, ai: 1.5, emotional: 2.5};
+const GRADES = [[80, 'A'], [76, 'A−'], [72, 'B+'], [68, 'B'], [64, 'B−'], [60, 'C+'], [55, 'C'], [50, 'D'], [0, 'F']];
+const CRIT = [['lifestyle', 'Lifestyle'], ['oncall', 'Long-term on-call'], ['wholebody', 'Whole-body medicine'], ['reasoning', 'Reasoning'], ['variety', 'Variety'], ['income', 'Private income'], ['demand', 'Private demand'], ['training', 'Training on-call'], ['ai', 'AI-robust'], ['emotional', 'Emotional load']];
+window.SF = {W, GRADES, CRIT, filter: 'all'};
+
+dash.calc('fit', {
+  inputs: ['specialties'],
+  title: 'Weighted fit score, grade and rank',
+  description: 'Each 1–5 rating times its weight, added up and shown out of 100, then banded into a grade and ranked.',
+  fn: (specialties) => {
+    const max = Object.values(W).reduce((a, b) => a + b, 0) * 5;
+    const scored = specialties.map((r) => {
+      const sum = Object.keys(W).reduce((s, k) => s + W[k] * Number(r[k]), 0);
+      const score = Math.round((sum / max) * 1000) / 10;
+      const grade = GRADES.find(([cut]) => score >= cut)[1];
+      return {specialty: r.specialty, score, grade};
+    });
+    scored.sort((a, b) => b.score - a.score || a.specialty.localeCompare(b.specialty));
+    return scored.map((r, i) => ({rank: i + 1, specialty: r.specialty, score: r.score, grade: r.grade}));
+  }
+});
+</script>
+
+<script>
+(function () {
+  const fmt = d3.format('.1f');
+  const statusClass = (s) => (/^Shortlist/.test(s) ? 'is-short' : (s === 'Ruled out' || s === 'Not considered') ? 'is-out' : 'is-open');
+  const gradeClass = (g) => 'g-' + String(g || '').charAt(0).toLowerCase();
+  const span = (cls, text) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = text; return e; };
+
+  function both() {
+    const s = dash.data('specialties');
+    const f = dash.data('fit');
+    const loading = s.status === 'loading' || f.status === 'loading';
+    const ok = s.status === 'ok' && f.status === 'ok' && Array.isArray(f.data);
+    let rows = [];
+    if (ok) {
+      const byName = new Map(s.data.map((r) => [r.specialty, r]));
+      rows = f.data.map((r) => ({...byName.get(r.specialty), ...r})).filter((r) => r.status != null);
+    }
+    return {loading, ok, failed: !loading && !ok, rows};
+  }
+
+  function fitWord(el, key) {
+    const f = dash.data('fit');
+    if (f.status !== 'loading') el.classList.remove('dash-skeleton');
+    if (f.status === 'ok' && f.data && f.data.length) {
+      el.textContent = key === 'score' ? fmt(f.data[0].score) : f.data[0].specialty;
+    } else {
+      el.textContent = '—';
+    }
+  }
+  dash.draw('lead', (el) => fitWord(el, 'specialty'));
+  dash.draw('lead-score', (el) => fitWord(el, 'score'));
+
+  dash.draw('shortlist', (el) => {
+    const d = both();
+    if (!d.loading) el.classList.remove('dash-skeleton');
+    el.replaceChildren();
+    if (!d.ok) {
+      if (d.failed) el.append(span('sf-card-note', 'The ratings could not be loaded.'));
+      return;
+    }
+    const picks = d.rows
+      .filter((r) => /^Shortlist/.test(r.status))
+      .sort((a, b) => Number(a.status.replace(/\D/g, '')) - Number(b.status.replace(/\D/g, '')));
+    for (const r of picks) {
+      const where = 'specialty=' + r.specialty;
+      const card = document.createElement('div');
+      card.className = 'sf-card';
+      const rank = span('sf-card-rank', 'Your #' + r.status.replace(/\D/g, '') + ' · overall rank ');
+      const rk = span('', String(r.rank));
+      rk.dataset.source = 'fit'; rk.dataset.field = 'rank'; rk.dataset.where = where;
+      rank.append(rk);
+      const name = span('sf-card-name', r.specialty);
+      name.dataset.source = 'specialties'; name.dataset.field = 'specialty'; name.dataset.where = where;
+      const line = document.createElement('div');
+      line.className = 'sf-card-line';
+      const g = span('sf-card-grade sf-g ' + gradeClass(r.grade), r.grade);
+      g.dataset.source = 'fit'; g.dataset.field = 'grade'; g.dataset.where = where;
+      const sc = span('', fmt(r.score));
+      sc.dataset.source = 'fit'; sc.dataset.field = 'score'; sc.dataset.where = where;
+      const scWrap = span('sf-card-score', '');
+      scWrap.append(sc, document.createTextNode(' / 100'));
+      line.append(g, scWrap);
+      const note = span('sf-card-note', r.note || '');
+      note.dataset.source = 'specialties'; note.dataset.field = 'note'; note.dataset.where = where;
+      card.append(rank, name, line, note);
+      el.append(card);
+    }
+  });
+
+  function visible(rows) {
+    const mode = (window.SF && window.SF.filter) || 'all';
+    if (mode === 'open') return rows.filter((r) => statusClass(r.status) !== 'is-out');
+    if (mode === 'short') return rows.filter((r) => statusClass(r.status) !== 'is-out' && r.status !== 'Set aside' && r.status !== 'Lifestyle fallback');
+    return rows;
+  }
+
+  dash.draw('rows', (tbody) => {
+    const d = both();
+    tbody.replaceChildren();
+    if (!d.ok) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 17;
+      td.textContent = d.loading ? 'Loading the ratings…' : 'The ratings could not be loaded.';
+      tr.append(td);
+      tbody.append(tr);
+      return;
+    }
+    for (const r of visible(d.rows)) {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.specialty;
+      if (statusClass(r.status) === 'is-out') tr.className = 'is-out';
+      const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; tr.append(c); return c; };
+      td(String(r.rank), 'sf-num sf-pin1');
+      td(r.specialty, 'sf-name sf-pin2');
+      const gc = td('', 'sf-num');
+      gc.append(span('sf-g ' + gradeClass(r.grade), r.grade));
+      td(fmt(r.score), 'sf-num');
+      const sc = td('');
+      sc.append(span('sf-pill ' + statusClass(r.status), r.status));
+      for (const [k] of window.SF.CRIT) {
+        const v = Number(r[k]);
+        const level = Math.min(5, Math.max(1, Math.round(v)));
+        td(String(r[k]), 'sf-heat ' + ['sf-h1', 'sf-h2c', 'sf-h3', 'sf-h4', 'sf-h5'][level - 1]);
+      }
+      td(r.college || '');
+      td(r.note || '', 'sf-note');
+      tbody.append(tr);
+    }
+  });
+
+  dash.draw('count', (el) => {
+    const d = both();
+    el.textContent = d.ok ? visible(d.rows).length + ' of ' + d.rows.length + ' shown' : '';
+  });
+
+  dash.draw('weights', (ul) => {
+    ul.replaceChildren(...window.SF.CRIT.map(([k, label]) => {
+      const li = document.createElement('li');
+      li.textContent = label + ' × ' + window.SF.W[k];
+      return li;
+    }));
+  });
+
+  dash.draw('grades', (el) => {
+    el.textContent = window.SF.GRADES.map(([cut, g]) => (cut > 0 ? g + ' ≥ ' + cut : g + ' below 50')).join(' · ');
+  });
+})();
+</script>
+
+<script>
+document.querySelectorAll('#sf-show').forEach((sel) => {
+  sel.addEventListener('change', () => {
+    window.SF.filter = sel.value;
+    dash.draw('rows');
+    dash.draw('count');
+  });
+});
+</script>
+
+</div>
+</body>
+</html>
