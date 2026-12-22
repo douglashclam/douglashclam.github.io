@@ -29,6 +29,11 @@ body { margin: 0; background: #f9f8f5; color: var(--color-fg); font-family: var(
 .sf-lede { margin: 0 0 var(--cds-gap-lg); max-width: 72ch; color: var(--color-fg-muted); }
 .sf-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .sf-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 var(--cds-gap-sm); }
+.sf-prefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); max-width: 900px; margin: 0 0 var(--cds-gap-lg); }
+.sf-pref { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.sf-pref h2 { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.sf-pref ul { margin: 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.sf-pref li { margin: 2px 0; }
 .sf-sub { margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 72ch; }
 .sf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); min-height: 150px; }
 .sf-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
@@ -114,6 +119,30 @@ window.dash = (function () {
   <header id="summary" data-embeddable>
     <h1 class="sf-title">Specialty fit, Hong Kong</h1>
     <p class="sf-lede" data-read lang="en"><b data-draw="lead" data-source="fit" data-field="specialty" data-row="0" class="dash-skeleton">—</b> scores highest at <b data-draw="lead-score" data-source="fit" data-field="score" data-row="0" class="dash-skeleton">—</b> out of 100, but each of your top picks hinges on one test you haven't run yet. The ratings are my judgment of how each specialty matches what you've told me you want, not measured data.</p>
+    <div class="sf-prefs" id="preferences">
+      <div class="sf-pref">
+        <h2>What you rule out</h2>
+        <ul data-read lang="en">
+        <li>Heavy long-term on-call</li>
+        <li>End-organ specialties (dermatology, ophthalmology, ENT)</li>
+        <li>Nephrology</li>
+        <li>Surgical or procedural work</li>
+        <li>Psychiatry</li>
+        <li>Work away from patients (lab specialties, community medicine, radiology)</li>
+        <li>A daily diet of URTIs (family medicine)</li>
+        </ul>
+      </div>
+      <div class="sf-pref">
+        <h2>What you don't mind</h2>
+        <ul data-read lang="en">
+        <li>Low private demand</li>
+        <li>Lower private income</li>
+        <li>Some AI exposure</li>
+        <li>Harder on-call during training</li>
+        <li>Occasional callouts from home once qualified</li>
+        </ul>
+      </div>
+    </div>
   </header>
 
   <section id="shortlist" data-embeddable>
